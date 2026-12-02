@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personalized stress detection results</title>
+<meta name="description" content="Interactive results for personalized stress detection from wrist electrodermal activity on the WESAD dataset.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0B0D0C;
+  --ink: #ECE8E0;
+  --body: #B7B3AA;
+  --muted: #8D9490;
+  --rule: rgba(236, 232, 224, 0.14);
+  --grid: rgba(236, 232, 224, 0.09);
+  --a: #C9CDD1;   /* one rule for everyone */
+  --b: #5C9DE6;   /* compared to own baseline */
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--body); font: 400 17px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+a:hover { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 28px 0; }
+.top .mark { font: 400 24px/1 var(--serif); color: var(--ink); text-decoration: none; }
+.top .links { font-size: 14px; color: var(--muted); }
+.top .links a { color: var(--body); }
+
+/* type */
+h1, h2 { font-family: var(--serif); font-weight: 400; color: var(--ink); margin: 0; }
+h1 { font-size: clamp(40px, 6vw, 76px); line-height: 1.04; letter-spacing: -0.01em; max-width: 24ch; text-wrap: balance; }
+h2 { font-size: clamp(30px, 3.8vw, 46px); line-height: 1.1; }
+p { margin: 0; }
+.lede { max-width: 56ch; font-size: 19px; margin-top: 28px; }
+.sec-intro { max-width: 60ch; margin-top: 18px; }
+.cap { font-size: 13px; line-height: 1.55; color: var(--muted); max-width: 70ch; margin-top: 20px; }
+
+/* sections */
+.hero { padding: 72px 0 24px; }
+.hero-fig { margin-top: 48px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
+.hero-fig .num { font: 600 clamp(52px, 8vw, 84px)/1 var(--sans); color: var(--ink); letter-spacing: -0.02em; }
+.hero-fig .arrow { color: var(--muted); font-weight: 400; margin: 0 0.12em; }
+.hero-fig .what { font-size: 14px; color: var(--muted); max-width: 30ch; line-height: 1.5; }
+section.block { border-top: 1px solid var(--rule); margin-top: 88px; padding-top: 56px; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 32px; font-size: 14px; color: var(--body); }
+.legend span { display: inline-flex; align-items: center; gap: 10px; }
+.key-a, .key-b { display: inline-block; flex: none; }
+.key-a { width: 12px; height: 12px; border-radius: 50%; background: var(--a); }
+.key-b { width: 9px; height: 9px; background: var(--b); transform: rotate(45deg); margin: 1.5px; }
+.key-bar-a, .key-bar-b { display: inline-block; width: 18px; height: 10px; border-radius: 0 4px 4px 0; }
+.key-bar-a { background: var(--a); }
+.key-bar-b { background: var(--b); }
+
+/* tooltip */
+#tip { position: fixed; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .12s; background: #171A19; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.4; min-width: 150px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+#tip.on { opacity: 1; }
+#tip .t { color: var(--muted); margin-bottom: 6px; }
+#tip .r { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+#tip .r + .r { margin-top: 3px; }
+#tip .l { display: inline-flex; align-items: center; gap: 8px; color: var(--body); }
+#tip .v { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+#tip .ln { display: inline-block; width: 12px; height: 2px; border-radius: 1px; background: var(--muted); }
+#tip .ln.a { background: var(--a); }
+#tip .ln.b { background: var(--b); }
+
+/* comparison bars */
+.bars { margin-top: 36px; --lab: 150px; --pad: 52px; }
+.brow { display: grid; grid-template-columns: var(--lab) 1fr; align-items: center; padding: 14px 0; }
+.brow .bl { color: var(--ink); font-size: 15px; line-height: 1.3; }
+.brow .bl small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.bplot { position: relative; --w: calc(100% - var(--pad)); }
+.bplot::before { content: ""; position: absolute; inset: -14px 0; background:
+  linear-gradient(var(--grid), var(--grid)) calc(var(--w) * 0) 0 / 1px 100% no-repeat,
+  linear-gradient(var(--grid), var(--grid)) calc(var(--w) * 0.5) 0 / 1px 100% no-repeat,
+  linear-gradient(var(--grid), var(--grid)) calc(var(--w) * 1) 0 / 1px 100% no-repeat; }
+.bline { position: relative; height: 14px; }
+.bline + .bline { margin-top: 2px; }
+.bar { position: absolute; left: 0; top: 0; height: 14px; border-radius: 0 4px 4px 0; width: calc(var(--v) * var(--w)); transition: filter .15s; }
+.bar.a { background: var(--a); }
+.bar.b { background: var(--b); }
+.bval { position: absolute; top: 50%; transform: translateY(-50%); left: calc(var(--v) * var(--w) + 8px); font-size: 13px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bline:hover .bar, .bline:focus-visible .bar { filter: brightness(1.18); }
+.baxis { display: grid; grid-template-columns: var(--lab) 1fr; font-size: 12px; color: var(--muted); }
+.baxis .ticks { position: relative; height: 18px; --w: calc(100% - var(--pad)); }
+.baxis .ticks span { position: absolute; top: 0; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.baxis .ticks span:first-child { transform: none; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 36px; align-items: center; }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.ctl .name { font-size: 14px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { background: transparent; border: 0; border-radius: 999px; padding: 6px 14px; font-size: 14px; line-height: 1.2; cursor: pointer; color: var(--body); transition: background .15s, color .15s; }
+.seg button:hover { background: rgba(236,232,224,.07); }
+.seg button[aria-checked="true"] { background: var(--ink); color: var(--bg); font-weight: 500; }
+.dir { font-size: 13px; color: var(--muted); }
+
+/* person-by-person */
+.people { margin-top: 20px; }
+.prow { display: grid; grid-template-columns: 56px 1fr; align-items: center; width: 100%; height: 34px; padding: 0; background: transparent; border: 0; border-radius: 6px; text-align: left; cursor: pointer; }
+.prow .pn { font-size: 14px; color: var(--body); padding-left: 8px; font-variant-numeric: tabular-nums; }
+.prow:hover { background: rgba(236,232,224,.05); }
+.prow[aria-pressed="true"] { background: rgba(92,157,230,.12); }
+.prow[aria-pressed="true"] .pn { color: var(--ink); font-weight: 600; }
+.ptrack { position: relative; height: 100%; margin: 0 14px 0 8px; border-right: 1px solid var(--grid); background: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 25%); }
+.conn { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: rgba(236,232,224,.32); border-radius: 1px; left: calc(var(--lo) * 100%); width: calc((var(--hi) - var(--lo)) * 100%); transition: left .4s ease, width .4s ease; }
+.dot { position: absolute; top: 50%; left: calc(var(--x) * 100%); transition: left .4s ease; }
+.dot.a { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 2px var(--bg); z-index: 1; }
+.dot.b { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--b); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--bg); z-index: 2; }
+.paxis { display: grid; grid-template-columns: 56px 1fr; font-size: 12px; color: var(--muted); }
+.paxis .ticks { position: relative; height: 22px; margin: 4px 14px 0 8px; }
+.paxis .ticks span { position: absolute; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.paxis .ticks span:first-child { transform: none; }
+.paxis .ticks span:last-child { transform: translateX(-100%); }
+.detail { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 20px 48px; }
+.detail h3 { font: 500 28px/1.1 var(--serif); color: var(--ink); margin: 0 0 12px; }
+.mini { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mini th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0 6px 12px; white-space: nowrap; }
+.mini th:first-child { text-align: left; padding-left: 0; }
+.mini td { padding: 6px 0 6px 12px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; border-top: 1px solid var(--rule); }
+.mini td:first-child { text-align: left; padding-left: 0; color: var(--body); white-space: nowrap; }
+.mini td.best { font-weight: 600; }
+.detail .note { max-width: 52ch; align-self: center; }
+
+/* cold start */
+.cold { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px 56px; margin-top: 32px; align-items: start; }
+.read { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+.read th { font-weight: 400; color: var(--muted); font-size: 13px; text-align: right; padding: 0 0 8px 12px; }
+.read th:first-child { text-align: left; padding-left: 0; }
+.read td { padding: 12px 0 12px 12px; text-align: right; border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums; color: var(--body); }
+.read td:first-child { text-align: left; padding-left: 0; color: var(--ink); }
+.read td.here { color: var(--ink); font-weight: 600; }
+.hm-title { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+.hm { display: grid; gap: 2px; grid-template-columns: 78px repeat(4, minmax(0, 1fr)); align-items: stretch; }
+.hm .ch, .hm .rh { font-size: 13px; color: var(--muted); display: flex; align-items: center; }
+.hm .ch { justify-content: center; padding-bottom: 8px; }
+.hm .rh { padding-right: 8px; }
+.cell { height: 58px; border: 0; border-radius: 4px; cursor: pointer; font: 600 17px/1 var(--sans); font-variant-numeric: tabular-nums; transition: filter .15s, transform .15s; }
+.cell:hover { filter: brightness(1.15); }
+.cell[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.scale { display: flex; align-items: center; gap: 10px; margin: 14px 0 0 80px; font-size: 12px; color: var(--muted); }
+.scale i { display: block; height: 8px; width: 120px; border-radius: 4px; background: linear-gradient(90deg, var(--lo), var(--hi)); }
+
+/* table view */
+details.tables { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 20px; }
+details.tables summary { cursor: pointer; font-size: 14px; color: var(--body); width: fit-content; }
+details.tables .tw { overflow-x: auto; margin-top: 18px; }
+table.data { border-collapse: collapse; font-size: 14px; min-width: 420px; }
+table.data caption { text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 8px; }
+table.data th, table.data td { padding: 7px 18px 7px 0; text-align: right; font-variant-numeric: tabular-nums; border-top: 1px solid var(--rule); }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data th { color: var(--muted); font-weight: 400; }
+table.data td { color: var(--ink); }
+.tgrid { display: grid; gap: 36px 56px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* footer */
+footer { margin-top: 96px; border-top: 1px solid var(--rule); padding: 32px 0 64px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+footer p + p { margin-top: 8px; }
+
+@media (max-width: 720px) {
+  body { font-size: 16px; }
+  .hero { padding-top: 40px; }
+  section.block { margin-top: 64px; padding-top: 40px; }
+  .bars { --lab: 96px; --pad: 46px; }
+  .detail, .cold { grid-template-columns: 1fr; }
+  .hm { grid-template-columns: 64px repeat(4, minmax(0, 1fr)); }
+  .scale { margin-left: 66px; }
+  .cell { height: 50px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .conn, .dot, #tip, .seg button, .cell, .bar { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="mark" href="https://github.com/caresserodriguez">Caresse Rodriguez</a>
+  <div class="links"><a href="https://github.com/caresserodriguez/personalized-stress-detection">Write-up and code on GitHub</a></div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Personal baselines improve stress detection from wrist EDA.</h1>
+    <p class="lede">A leave-one-subject-out evaluation on the WESAD dataset (15 participants). Resting skin conductance varies roughly 40-fold between individuals, which limits any single threshold. Normalizing each participant to their own calm baseline addresses that variation.</p>
+    <div class="hero-fig" id="heroFig" aria-live="polite"></div>
+  </section>
+
+  <section class="block" id="compare">
+    <h2>Method comparison</h2>
+    <p class="sec-intro">Each participant was evaluated with a threshold learned from the other 14. Method A applies a single threshold to mean skin conductance. Method B first divides each reading by the participant&rsquo;s own calm level, then applies a single threshold to that ratio.</p>
+    <div class="legend" aria-label="Legend">
+      <span><i class="key-bar-a"></i>Method A: one rule for everyone</span>
+      <span><i class="key-bar-b"></i>Method B: compared to own baseline</span>
+    </div>
+    <div class="bars" id="bars"></div>
+    <p class="cap">Leave-one-subject-out validation, 15 participants, 60-second windows. Both methods are scored on identical windows. Recall is essentially unchanged; the improvement comes almost entirely from fewer false alarms.</p>
+  </section>
+
+  <section class="block" id="people">
+    <h2>Results by participant</h2>
+    <p class="sec-intro">Each row shows one participant under leave-one-subject-out validation. Select a measure, then a participant, to see the values and, where relevant, an account of the failure.</p>
+    <div class="controls">
+      <div class="ctl">
+        <span class="name" id="measureName">Measure</span>
+        <div class="seg" role="radiogroup" aria-labelledby="measureName" id="measureSeg"></div>
+      </div>
+      <span class="dir" id="dir"></span>
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span><i class="key-a"></i>Method A: one rule for everyone</span>
+      <span><i class="key-b"></i>Method B: compared to own baseline</span>
+    </div>
+    <div class="people" id="peopleChart"></div>
+    <div class="paxis"><span></span><div class="ticks" id="pticks"></div></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </section>
+
+  <section class="block" id="cold">
+    <h2>Calibration requirements</h2>
+    <p class="sec-intro">The reference period is the calm stretch used to estimate a participant&rsquo;s baseline. Two parameters were varied: the wait after sensor placement, while skin conductance settles, and the length of the reference period. All results in this section are for Method B.</p>
+    <div class="controls">
+      <div class="ctl">
+        <span class="name" id="waitName">Wait before the reference</span>
+        <div class="seg" role="radiogroup" aria-labelledby="waitName" id="waitSeg"></div>
+      </div>
+      <div class="ctl">
+        <span class="name" id="refName">Reference length</span>
+        <div class="seg" role="radiogroup" aria-labelledby="refName" id="refSeg"></div>
+      </div>
+    </div>
+    <div class="cold">
+      <div>
+        <table class="read" id="read" aria-live="polite"></table>
+      </div>
+      <div>
+        <div class="hm-title">F1 score by setting. Rows: wait before the reference. Columns: reference length.</div>
+        <div class="hm" id="hm"></div>
+        <div class="scale" id="scale"></div>
+      </div>
+    </div>
+    <p class="cap" id="coldCap"></p>
+  </section>
+
+  <section class="block" id="care">
+    <h2>Limitations</h2>
+    <p class="sec-intro">The evaluation covers 15 participants in a laboratory setting with a single stress task. The calm reference period was identified from the dataset&rsquo;s labels; a deployed system would need to detect one on its own. Reference settings were explored on the same 15 participants, so the reported figures may be slightly optimistic. This is a research prototype and has not been validated for clinical use.</p>
+    <details class="tables">
+      <summary>View the data as tables</summary>
+      <div class="tw tgrid" id="tables"></div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p>Data: WESAD (Schmidt et al., 2018), used for non-commercial research with credit. The dataset is not redistributed here; the <a href="https://github.com/caresserodriguez/personalized-stress-detection">repository</a> contains the full citation and download instructions.</p>
+  <p>&copy; 2026 Caresse Rodriguez</p>
+</footer>
+</div>
+
+<div id="tip" role="status"></div>
+
+<script>
+// Results exported from the notebook (dashboard_data.json has the same shape and is loaded over this if present).
+const FALLBACK = {
+  overall: {
+    A: { precision: 0.73, recall: 0.84, f1: 0.78, false_alarm: 0.35 },
+    B: { precision: 0.96, recall: 0.85, f1: 0.90, false_alarm: 0.04 }
+  },
+  per_person: [
+    { subject: "S2",  recall_A: 0.60, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S3",  recall_A: 0.90, false_alarm_A: 0.12, recall_B: 0.80, false_alarm_B: 0.00 },
+    { subject: "S4",  recall_A: 1.00, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S5",  recall_A: 1.00, false_alarm_A: 1.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S6",  recall_A: 1.00, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S7",  recall_A: 1.00, false_alarm_A: 1.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S8",  recall_A: 0.09, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S9",  recall_A: 1.00, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S10", recall_A: 1.00, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S11", recall_A: 1.00, false_alarm_A: 1.00, recall_B: 0.27, false_alarm_B: 0.00 },
+    { subject: "S13", recall_A: 1.00, false_alarm_A: 1.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S14", recall_A: 0.00, false_alarm_A: 0.00, recall_B: 0.80, false_alarm_B: 0.00 },
+    { subject: "S15", recall_A: 1.00, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.56 },
+    { subject: "S16", recall_A: 1.00, false_alarm_A: 0.00, recall_B: 1.00, false_alarm_B: 0.00 },
+    { subject: "S17", recall_A: 1.00, false_alarm_A: 1.00, recall_B: 0.00, false_alarm_B: 0.00 }
+  ],
+  cold_start: [
+    { skip: 0, n_ref: 1, precision: 0.88, recall: 0.72, f1: 0.79, false_alarm: 0.11 },
+    { skip: 0, n_ref: 2, precision: 0.91, recall: 0.65, f1: 0.76, false_alarm: 0.08 },
+    { skip: 0, n_ref: 3, precision: 0.94, recall: 0.70, f1: 0.80, false_alarm: 0.05 },
+    { skip: 0, n_ref: 5, precision: 0.95, recall: 0.74, f1: 0.83, false_alarm: 0.05 },
+    { skip: 3, n_ref: 1, precision: 0.98, recall: 0.82, f1: 0.89, false_alarm: 0.02 },
+    { skip: 3, n_ref: 2, precision: 0.98, recall: 0.82, f1: 0.90, false_alarm: 0.02 },
+    { skip: 3, n_ref: 3, precision: 0.98, recall: 0.82, f1: 0.90, false_alarm: 0.02 },
+    { skip: 3, n_ref: 5, precision: 0.96, recall: 0.83, f1: 0.89, false_alarm: 0.04 },
+    { skip: 5, n_ref: 1, precision: 0.98, recall: 0.84, f1: 0.90, false_alarm: 0.02 },
+    { skip: 5, n_ref: 2, precision: 0.98, recall: 0.84, f1: 0.90, false_alarm: 0.02 },
+    { skip: 5, n_ref: 3, precision: 0.95, recall: 0.84, f1: 0.89, false_alarm: 0.05 },
+    { skip: 5, n_ref: 5, precision: 0.96, recall: 0.85, f1: 0.90, false_alarm: 0.04 }
+  ]
+};
+
+const NOTES = {
+  S11: "The baseline was still declining when the reference period was taken, which overestimated this participant’s calm level. Stress-window ratios stayed near 1.0 and rose only late in the recording.",
+  S15: "The response was strong (stress windows at about 3.7 to 5.6 times the calm level), but the threshold learned from the other participants was 1.13, while this participant’s calm windows drift up to about 1.2. The result was a high false alarm rate.",
+  S17: "Skin conductance fell during the stress task instead of rising, so a detector based on EDA alone cannot identify stress for this participant. The cause was not investigated."
+};
+const METRICS = [
+  { k: "precision",   label: "Precision",        note: "" },
+  { k: "recall",      label: "Recall",           note: "" },
+  { k: "f1",          label: "F1 score",         note: "" },
+  { k: "false_alarm", label: "False alarm rate", note: "lower is better" }
+];
+
+let DATA = FALLBACK;
+const state = { measure: "false_alarm", person: "S15", skip: 5, nref: 5 };
+
+// ---------- helpers ----------
+const f2 = v => Number(v).toFixed(2);
+const pct = v => Math.round(Number(v) * 100) + "%";
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+const subjNum = s => parseInt(String(s).replace(/\D/g, ""), 10);
+
+// tooltip (values come from data, so text is always set with textContent)
+const tip = document.getElementById("tip");
+function showTip(x, y, title, rows) {
+  clear(tip);
+  tip.appendChild(el("div", "t", title));
+  rows.forEach(r => {
+    const row = el("div", "r");
+    const l = el("span", "l");
+    if (r.key) l.appendChild(el("i", "ln " + r.key));
+    l.appendChild(document.createTextNode(r.label));
+    row.appendChild(l);
+    row.appendChild(el("span", "v", r.value));
+    tip.appendChild(row);
+  });
+  tip.classList.add("on");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 16, top = y + 16;
+  if (left + w > window.innerWidth - 8) left = x - w - 16;
+  if (top + h > window.innerHeight - 8) top = y - h - 16;
+  tip.style.left = Math.max(8, left) + "px";
+  tip.style.top = Math.max(8, top) + "px";
+}
+function hideTip() { tip.classList.remove("on"); }
+function bindTip(node, getTip) {
+  const go = e => { const t = getTip(); showTip(e.clientX, e.clientY, t.title, t.rows); };
+  node.addEventListener("pointermove", go);
+  node.addEventListener("pointerenter", go);
+  node.addEventListener("pointerleave", hideTip);
+  node.addEventListener("focus", () => {
+    const r = node.getBoundingClientRect(), t = getTip();
+    showTip(r.left + r.width / 2, r.top + r.height / 2, t.title, t.rows);
+  });
+  node.addEventListener("blur", hideTip);
+}
+function segment(host, items, getValue, onPick) {
+  clear(host);
+  items.forEach(it => {
+    const b = el("button", "", it.label);
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.dataset.v = String(it.value);
+    b.addEventListener("click", () => onPick(it.value));
+    host.appendChild(b);
+  });
+  host.addEventListener("keydown", e => {
+    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    const idx = items.findIndex(i => i.value === getValue());
+    const next = items[(idx + (e.key === "ArrowRight" ? 1 : items.length - 1)) % items.length];
+    onPick(next.value);
+    host.querySelector('[data-v="' + next.value + '"]').focus();
+    e.preventDefault();
+  });
+}
+function syncSegment(host, value) {
+  host.querySelectorAll("button").forEach(b => {
+    const on = b.dataset.v === String(value);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+  });
+}
+
+// ---------- hero ----------
+function renderHero() {
+  const h = document.getElementById("heroFig");
+  clear(h);
+  const num = el("span", "num");
+  num.appendChild(document.createTextNode(pct(DATA.overall.A.false_alarm)));
+  num.appendChild(el("span", "arrow", "→"));
+  num.appendChild(document.createTextNode(pct(DATA.overall.B.false_alarm)));
+  h.appendChild(num);
+  h.appendChild(el("span", "what", "False alarm rate on calm windows: Method A (one rule for everyone) versus Method B (own baseline)."));
+}
+
+// ---------- overall bars ----------
+function renderBars() {
+  const host = document.getElementById("bars");
+  clear(host);
+  METRICS.forEach(m => {
+    const row = el("div", "brow");
+    const lab = el("div", "bl", m.label);
+    if (m.note) lab.appendChild(el("small", "", m.note));
+    row.appendChild(lab);
+    const plot = el("div", "bplot");
+    [["a", "Method A", DATA.overall.A[m.k]], ["b", "Method B", DATA.overall.B[m.k]]].forEach(([id, name, v]) => {
+      const line = el("div", "bline");
+      line.tabIndex = 0;
+      line.style.setProperty("--v", v);
+      line.appendChild(el("div", "bar " + id));
+      line.appendChild(el("span", "bval", f2(v)));
+      line.setAttribute("aria-label", m.label + ", " + name + ": " + f2(v));
+      bindTip(line, () => ({
+        title: m.label,
+        rows: [
+          { key: "a", label: "Method A", value: f2(DATA.overall.A[m.k]) },
+          { key: "b", label: "Method B", value: f2(DATA.overall.B[m.k]) }
+        ]
+      }));
+      plot.appendChild(line);
+    });
+    row.appendChild(plot);
+    host.appendChild(row);
+  });
+  const axis = el("div", "baxis");
+  axis.appendChild(el("span"));
+  const ticks = el("div", "ticks");
+  [0, 0.5, 1].forEach(t => {
+    const s = el("span", "", t === 0 ? "0" : t === 1 ? "1.0" : "0.5");
+    s.style.left = "calc((100% - 52px) * " + t + ")";
+    ticks.appendChild(s);
+  });
+  axis.appendChild(ticks);
+  host.appendChild(axis);
+}
+
+// ---------- person by person ----------
+function people() { return DATA.per_person.slice().sort((a, b) => subjNum(a.subject) - subjNum(b.subject)); }
+function pvals(p) {
+  const k = state.measure;
+  return { a: p[k + "_A"], b: p[k + "_B"] };
+}
+function buildPeople() {
+  const host = document.getElementById("peopleChart");
+  clear(host);
+  people().forEach(p => {
+    const btn = el("button", "prow");
+    btn.type = "button";
+    btn.dataset.s = p.subject;
+    btn.appendChild(el("span", "pn", p.subject));
+    const track = el("div", "ptrack");
+    track.appendChild(el("div", "conn"));
+    track.appendChild(el("div", "dot a"));
+    track.appendChild(el("div", "dot b"));
+    btn.appendChild(track);
+    btn.addEventListener("click", () => { state.person = p.subject; renderPeopleState(); renderDetail(); });
+    bindTip(btn, () => {
+      const lab = state.measure === "recall" ? "Recall" : "False alarm rate";
+      const v = pvals(p);
+      return { title: p.subject + ", " + lab.toLowerCase(), rows: [
+        { key: "a", label: "Method A", value: f2(v.a) },
+        { key: "b", label: "Method B", value: f2(v.b) }
+      ] };
+    });
+    host.appendChild(btn);
+  });
+  const t = document.getElementById("pticks");
+  clear(t);
+  [0, 0.25, 0.5, 0.75, 1].forEach(v => {
+    const s = el("span", "", v === 0 ? "0" : v === 1 ? "1.0" : f2(v));
+    s.style.left = (v * 100) + "%";
+    t.appendChild(s);
+  });
+}
+function renderPeopleState() {
+  document.querySelectorAll("#peopleChart .prow").forEach(btn => {
+    const p = DATA.per_person.find(x => x.subject === btn.dataset.s);
+    const v = pvals(p);
+    const track = btn.querySelector(".ptrack");
+    track.querySelector(".dot.a").style.setProperty("--x", v.a);
+    track.querySelector(".dot.b").style.setProperty("--x", v.b);
+    const conn = track.querySelector(".conn");
+    conn.style.setProperty("--lo", Math.min(v.a, v.b));
+    conn.style.setProperty("--hi", Math.max(v.a, v.b));
+    btn.setAttribute("aria-pressed", btn.dataset.s === state.person ? "true" : "false");
+    btn.setAttribute("aria-label", p.subject + ": Method A " + f2(v.a) + ", Method B " + f2(v.b));
+  });
+  document.getElementById("dir").textContent = state.measure === "recall"
+    ? "Higher is better: share of stress windows detected."
+    : "Lower is better: share of calm windows incorrectly flagged as stress.";
+}
+function renderDetail() {
+  const host = document.getElementById("detail");
+  clear(host);
+  const p = DATA.per_person.find(x => x.subject === state.person);
+  if (!p) return;
+  const left = el("div");
+  left.appendChild(el("h3", "", p.subject));
+  const t = el("table", "mini");
+  const head = el("tr");
+  ["", "Method A", "Method B"].forEach(h => head.appendChild(el("th", "", h)));
+  t.appendChild(head);
+  [["Recall", p.recall_A, p.recall_B, "high"], ["False alarm rate", p.false_alarm_A, p.false_alarm_B, "low"]].forEach(([n, a, b, good]) => {
+    const r = el("tr");
+    r.appendChild(el("td", "", n));
+    const better = good === "high" ? b > a : b < a;
+    const worse = good === "high" ? b < a : b > a;
+    r.appendChild(el("td", worse || (!better && !worse) ? "best" : "", f2(a)));
+    r.appendChild(el("td", better || (!better && !worse) ? "best" : "", f2(b)));
+    t.appendChild(r);
+  });
+  left.appendChild(t);
+  host.appendChild(left);
+
+  let text = NOTES[p.subject];
+  if (!text) {
+    const parts = [];
+    if (p.recall_B > p.recall_A) parts.push("Recall increased from " + f2(p.recall_A) + " to " + f2(p.recall_B) + ".");
+    if (p.recall_B < p.recall_A) parts.push("Recall decreased from " + f2(p.recall_A) + " to " + f2(p.recall_B) + ".");
+    if (p.false_alarm_B < p.false_alarm_A) parts.push("False alarm rate decreased from " + f2(p.false_alarm_A) + " to " + f2(p.false_alarm_B) + ".");
+    if (p.false_alarm_B > p.false_alarm_A) parts.push("False alarm rate increased from " + f2(p.false_alarm_A) + " to " + f2(p.false_alarm_B) + ".");
+    text = parts.length ? "Method A to Method B: " + parts.join(" ") : "Both methods scored identically for this participant.";
+  }
+  host.appendChild(el("p", "note", text));
+}
+
+// ---------- cold start ----------
+function cs(skip, nref) { return DATA.cold_start.find(c => c.skip === skip && c.n_ref === nref); }
+function rampColor(t) {
+  const lo = [20, 38, 58], hi = [92, 157, 230];
+  return "rgb(" + lo.map((c, i) => Math.round(c + (hi[i] - c) * t)).join(",") + ")";
+}
+function buildCold() {
+  const skips = [...new Set(DATA.cold_start.map(c => c.skip))].sort((a, b) => a - b);
+  const refs = [...new Set(DATA.cold_start.map(c => c.n_ref))].sort((a, b) => a - b);
+  segment(document.getElementById("waitSeg"), skips.map(v => ({ value: v, label: v + " min" })), () => state.skip, v => { state.skip = v; renderCold(); });
+  segment(document.getElementById("refSeg"), refs.map(v => ({ value: v, label: v + " min" })), () => state.nref, v => { state.nref = v; renderCold(); });
+
+  const hm = document.getElementById("hm");
+  clear(hm);
+  hm.appendChild(el("span"));
+  refs.forEach(r => hm.appendChild(el("div", "ch", r + " min")));
+  const f1s = DATA.cold_start.map(c => c.f1);
+  const lo = Math.min(...f1s), hi = Math.max(...f1s);
+  skips.forEach(s => {
+    hm.appendChild(el("div", "rh", s + " min"));
+    refs.forEach(r => {
+      const c = cs(s, r);
+      const b = el("button", "cell", c ? f2(c.f1) : "–");
+      b.type = "button";
+      b.dataset.skip = s; b.dataset.ref = r;
+      if (c) {
+        const t = hi === lo ? 1 : (c.f1 - lo) / (hi - lo);
+        b.style.background = rampColor(t);
+        b.style.color = t > 0.55 ? "#0B0D0C" : "#ECE8E0";
+        b.setAttribute("aria-label", "Wait " + s + " minutes, reference " + r + " minutes, F1 " + f2(c.f1));
+        b.addEventListener("click", () => { state.skip = s; state.nref = r; renderCold(); });
+        bindTip(b, () => ({
+          title: "Wait " + s + " min, reference " + r + " min",
+          rows: [
+            { label: "F1 score", value: f2(c.f1) },
+            { label: "Precision", value: f2(c.precision) },
+            { label: "Recall", value: f2(c.recall) },
+            { label: "False alarm rate", value: f2(c.false_alarm) }
+          ]
+        }));
+      } else { b.disabled = true; }
+      hm.appendChild(b);
+    });
+  });
+  const sc = document.getElementById("scale");
+  clear(sc);
+  sc.style.setProperty("--lo", rampColor(0));
+  sc.style.setProperty("--hi", rampColor(1));
+  sc.appendChild(el("span", "", f2(lo)));
+  sc.appendChild(el("i"));
+  sc.appendChild(el("span", "", f2(hi)));
+
+  const base = DATA.overall.A.f1, c31 = cs(3, 1);
+  document.getElementById("coldCap").textContent =
+    "The wait before the reference has a larger effect than the length of the reference." +
+    (c31 ? " After a 3-minute wait, a 1-minute reference yields an F1 score of " + f2(c31.f1) + ", compared with " + f2(base) + " for Method A."
+         : " Method A scores " + f2(base) + ".") +
+    " All settings are evaluated on the same windows.";
+}
+function renderCold() {
+  syncSegment(document.getElementById("waitSeg"), state.skip);
+  syncSegment(document.getElementById("refSeg"), state.nref);
+  document.querySelectorAll("#hm .cell").forEach(b => {
+    b.setAttribute("aria-pressed", (+b.dataset.skip === state.skip && +b.dataset.ref === state.nref) ? "true" : "false");
+  });
+  const c = cs(state.skip, state.nref);
+  const t = document.getElementById("read");
+  clear(t);
+  const head = el("tr");
+  ["Measure", "Method A", "Method B at this setting"].forEach(h => head.appendChild(el("th", "", h)));
+  t.appendChild(head);
+  METRICS.forEach(m => {
+    const r = el("tr");
+    r.appendChild(el("td", "", m.label));
+    r.appendChild(el("td", "", f2(DATA.overall.A[m.k])));
+    r.appendChild(el("td", "here", c ? f2(c[m.k]) : "–"));
+    t.appendChild(r);
+  });
+}
+
+// ---------- tables ----------
+function renderTables() {
+  const host = document.getElementById("tables");
+  clear(host);
+  function table(caption, heads, rows) {
+    const t = el("table", "data");
+    t.appendChild(el("caption", "", caption));
+    const hr = el("tr");
+    heads.forEach(h => hr.appendChild(el("th", "", h)));
+    t.appendChild(hr);
+    rows.forEach(r => {
+      const tr = el("tr");
+      r.forEach(c => tr.appendChild(el("td", "", c)));
+      t.appendChild(tr);
+    });
+    return t;
+  }
+  host.appendChild(table("Per participant",
+    ["Participant", "Recall, Method A", "Recall, Method B", "False alarm, Method A", "False alarm, Method B"],
+    people().map(p => [p.subject, f2(p.recall_A), f2(p.recall_B), f2(p.false_alarm_A), f2(p.false_alarm_B)])));
+  host.appendChild(table("Method B by calibration setting",
+    ["Wait (min)", "Reference (min)", "Precision", "Recall", "F1", "False alarm"],
+    DATA.cold_start.map(c => [c.skip, c.n_ref, f2(c.precision), f2(c.recall), f2(c.f1), f2(c.false_alarm)])));
+  host.appendChild(table("Overall",
+    ["Method", "Precision", "Recall", "F1", "False alarm"],
+    [["A: one rule for everyone", ...METRICS.map(m => f2(DATA.overall.A[m.k]))],
+     ["B: compared to own baseline", ...METRICS.map(m => f2(DATA.overall.B[m.k]))]]));
+}
+
+// ---------- boot ----------
+function renderAll() {
+  renderHero();
+  renderBars();
+  buildPeople();
+  renderPeopleState();
+  renderDetail();
+  buildCold();
+  renderCold();
+  renderTables();
+}
+segment(document.getElementById("measureSeg"),
+  [{ value: "false_alarm", label: "False alarm rate" }, { value: "recall", label: "Recall" }],
+  () => state.measure,
+  v => { state.measure = v; syncSegment(document.getElementById("measureSeg"), v); renderPeopleState(); });
+syncSegment(document.getElementById("measureSeg"), state.measure);
+renderAll();
+
+// If dashboard_data.json sits next to this page (e.g. on GitHub Pages), use it instead of the built-in numbers.
+fetch("dashboard_data.json").then(r => r.ok ? r.json() : null).then(d => {
+  if (d && d.overall && d.per_person && d.cold_start) { DATA = d; renderAll(); }
+}).catch(() => {});
+</script>
+</body>
+</html>
