@@ -2,6 +2,8 @@
 
 Comparing each person to their own calm baseline cut false alarms from 35% to 4% on the WESAD dataset, with no loss in recall, given a short calm reference period.
 
+**[View the interactive results dashboard](https://caresserodriguez.github.io/personalized-stress-detection/dashboard/)**
+
 ## Why I built this
 
 People's resting physiology varies a lot. In this dataset, resting skin conductance differs about 40-fold between individuals, so a single threshold for everyone struggles. I wanted to test whether a detector that learns each person's own baseline does better, and how much calibration it needs.
